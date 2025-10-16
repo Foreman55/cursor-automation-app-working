@@ -1,0 +1,181 @@
+{
+	"name": "cursor-automation-app",
+	"displayName": "Cursor Automation App",
+	"description": "Full automation extension for Cursor AI with auto-run functionality",
+	"version": "1.0.0",
+	"publisher": "automation-dev",
+	"engines": {
+		"vscode": "^1.74.0"
+	},
+	"categories": [
+		"Other"
+	],
+	"activationEvents": [
+		"onView:cursor-automation-panel",
+		"onCommand:cursor-automation.startApp",
+		"onCommand:cursor-automation.stopApp",
+		"onCommand:cursor-automation.sendMessage",
+		"onCommand:cursor-automation.runScenario",
+		"onCommand:cursor-automation.nativePasteEnter",
+		"onCommand:cursor-automation.testAutoRespond",
+		"onCommand:cursor-automation.addProgram",
+		"onCommand:cursor-automation.showQueueStatus",
+		"onCommand:cursor-automation.clearQueue",
+		"onCommand:cursor-automation.startQueue"
+	],
+	"main": "./out/extension.js",
+	"contributes": {
+		"viewsContainers": {
+			"activitybar": [
+				{
+					"id": "cursor-automation-container",
+					"title": "Automation",
+					"icon": "media/robot.svg"
+				}
+			]
+		},
+		"views": {
+			"cursor-automation-container": [
+				{
+					"id": "cursor-automation-panel",
+					"name": "Cursor Automation",
+					"type": "webview"
+				}
+			]
+		},
+		"commands": [
+			{
+				"command": "cursor-automation.startApp",
+				"title": "Start Automation App",
+				"category": "Cursor Automation"
+			},
+			{
+				"command": "cursor-automation.stopApp",
+				"title": "Stop Automation App",
+				"category": "Cursor Automation"
+			},
+			{
+				"command": "cursor-automation.sendMessage",
+				"title": "Send Message to AI",
+				"category": "Cursor Automation"
+			},
+			{
+				"command": "cursor-automation.runScenario",
+				"title": "Run Scenario",
+				"category": "Cursor Automation"
+			},
+			{
+				"command": "cursor-automation.nativePasteEnter",
+				"title": "Test Native Paste + Enter",
+				"category": "Cursor Automation"
+			},
+			{
+				"command": "cursor-automation.testAutoRun",
+				"title": "Test Auto-Run",
+				"category": "Cursor Automation"
+			},
+			{
+				"command": "cursor-automation.testAutoRespond",
+				"title": "Test Auto-Respond",
+				"category": "Cursor Automation"
+			},
+			{
+				"command": "cursor-automation.addProgram",
+				"title": "Add Program to Queue",
+				"category": "Cursor Automation"
+			},
+			{
+				"command": "cursor-automation.showQueueStatus",
+				"title": "Show Queue Status",
+				"category": "Cursor Automation"
+			},
+			{
+				"command": "cursor-automation.clearQueue",
+				"title": "Clear Queue",
+				"category": "Cursor Automation"
+			},
+			{
+				"command": "cursor-automation.startQueue",
+				"title": "Start Queue Automation",
+				"category": "Cursor Automation"
+			}
+		],
+		"menus": {
+			"view/title": [
+				{
+					"command": "cursor-automation.startApp",
+					"when": "view == cursor-automation-panel && !automationRunning",
+					"group": "navigation@1"
+				},
+				{
+					"command": "cursor-automation.stopApp",
+					"when": "view == cursor-automation-panel && automationRunning",
+					"group": "navigation@1"
+				}
+			],
+			"commandPalette": [
+				{
+					"command": "cursor-automation.startApp",
+					"when": "true"
+				},
+				{
+					"command": "cursor-automation.stopApp",
+					"when": "true"
+				},
+				{
+					"command": "cursor-automation.runScenario",
+					"when": "true"
+				},
+				{
+					"command": "cursor-automation.nativePasteEnter",
+					"when": "true"
+				},
+				{
+					"command": "cursor-automation.testAutoRun",
+					"when": "true"
+				},
+				{
+					"command": "cursor-automation.testAutoRespond",
+					"when": "true"
+				},
+				{
+					"command": "cursor-automation.addProgram",
+					"when": "true"
+				},
+				{
+					"command": "cursor-automation.showQueueStatus",
+					"when": "true"
+				},
+				{
+					"command": "cursor-automation.clearQueue",
+					"when": "true"
+				},
+				{
+					"command": "cursor-automation.startQueue",
+					"when": "true"
+				}
+			]
+		}
+	},
+	"scripts": {
+		"vscode:prepublish": "npm run compile",
+		"compile": "tsc -p ./",
+		"watch": "tsc -watch -p ./",
+		"pretest": "npm run compile && npm run lint",
+		"lint": "eslint src --ext ts",
+		"test": "node ./out/test/runTest.js"
+	},
+	"devDependencies": {
+		"@types/vscode": "^1.74.0",
+		"@types/node": "16.x",
+		"@typescript-eslint/eslint-plugin": "^5.45.0",
+		"@typescript-eslint/parser": "^5.45.0",
+		"eslint": "^8.28.0",
+		"typescript": "^4.9.4"
+	},
+	"__metadata": {
+		"installedTimestamp": 1757787331314,
+		"targetPlatform": "undefined",
+		"size": 165564
+	}
+}

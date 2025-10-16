@@ -1,0 +1,19 @@
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <!-- Robot head background -->
+  <rect x="24" y="24" width="80" height="80" rx="10" ry="10" fill="#3490dc" stroke="#1e40af" stroke-width="2"/>
+  
+  <!-- Robot eyes -->
+  <circle cx="44" cy="49" r="12" fill="white"/>
+  <circle cx="84" cy="49" r="12" fill="white"/>
+  
+  <!-- Robot eye pupils -->
+  <circle cx="44" cy="49" r="6" fill="#1e40af"/>
+  <circle cx="84" cy="49" r="6" fill="#1e40af"/>
+  
+  <!-- Robot mouth -->
+  <rect x="49" y="79" width="30" height="8" rx="4" ry="4" fill="white"/>
+  
+  <!-- Robot antenna -->
+  <line x1="64" y1="24" x2="64" y2="14" stroke="#1e40af" stroke-width="3"/>
+  <circle cx="64" cy="12" r="4" fill="#fbbf24"/>
+</svg>

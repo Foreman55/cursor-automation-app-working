@@ -1,0 +1,375 @@
+import * as vscode from 'vscode';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
+
+const execFileAsync = promisify(execFile);
+
+// Global state
+let isAutomationRunning = false;
+let outputChannel: vscode.OutputChannel;
+let statusBarItem: vscode.StatusBarItem;
+
+async function sleep(ms: number) { 
+    return new Promise(resolve => setTimeout(resolve, ms)); 
+}
+
+// OS-level keystroke automation (from our working solution)
+async function osPasteAndEnter(text: string) {
+    // Put text on clipboard
+    await vscode.env.clipboard.writeText(text);
+    await sleep(150);
+
+    if (process.platform === 'darwin') {
+        try {
+            await execFileAsync('/usr/bin/osascript', ['-e', 'tell application "System Events" to keystroke "v" using command down']);
+            await sleep(60);
+            await execFileAsync('/usr/bin/osascript', ['-e', 'tell application "System Events" to key code 36']); // Enter
+        } catch (e: any) {
+            throw new Error('macOS blocked keystrokes. Enable Accessibility for Cursor in System Settings → Privacy & Security → Accessibility.');
+        }
+        return;
+    }
+
+    if (process.platform === 'win32') {
+        const ps = 'Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.SendKeys]::SendWait("^{v}{ENTER}")';
+        await execFileAsync('powershell', ['-NoProfile', '-Command', ps]);
+        return;
+    }
+
+    // Linux
+    await execFileAsync('/bin/bash', ['-lc', 'xdotool key ctrl+v key Return'], { env: process.env });
+}
+
+// The working automation function (from our successful test)
+async function sendMessageToAI(message: string): Promise<boolean> {
+    try {
+        outputChannel.appendLine(`📤 Sending message: "${message}"`);
+        
+        // Step 1: Focus auxiliary bar (keeps right panel open)
+        await vscode.commands.executeCommand('workbench.action.focusAuxiliaryBar');
+        await sleep(800);
+        
+        // Step 2: Copy text to clipboard
+        await vscode.env.clipboard.writeText(message);
+        await sleep(300);
+        
+        // Step 3: OS paste (Cmd+V) - targets currently focused element
+        await execFileAsync('/usr/bin/osascript', ['-e', 'tell application "System Events" to keystroke "v" using command down']);
+        await sleep(500);
+        
+        // Step 4: OS Enter - sends the message
+        await execFileAsync('/usr/bin/osascript', ['-e', 'tell application "System Events" to key code 36']);
+        
+        outputChannel.appendLine('✅ Message sent successfully');
+        return true;
+    } catch (error: any) {
+        outputChannel.appendLine(`❌ Failed to send message: ${error.message}`);
+        return false;
+    }
+}
+
+// Auto-click "Run" button when AI responds
+async function autoClickRun(): Promise<boolean> {
+    try {
+        outputChannel.appendLine('🔍 Looking for "Run" button to auto-click...');
+        
+        // Focus auxiliary bar to ensure we're in the right context
+        await vscode.commands.executeCommand('workbench.action.focusAuxiliaryBar');
+        await sleep(500);
+        
+        // Try to find and click "Run" button using OS automation
+        try {
+            // Simulate clicking "Run" button (this would need to be adapted based on actual UI)
+            await execFileAsync('/usr/bin/osascript', ['-e', 'tell application "System Events" to keystroke "r" using command down']);
+            outputChannel.appendLine('✅ Auto-clicked "Run" button');
+            return true;
+        } catch (err) {
+            outputChannel.appendLine(`⚠️ Could not auto-click Run: ${err}`);
+            return false;
+        }
+    } catch (error: any) {
+        outputChannel.appendLine(`❌ Auto-click failed: ${error.message}`);
+        return false;
+    }
+}
+
+// Main automation app that creates a multi-step project
+async function startAutomationApp() {
+    if (isAutomationRunning) {
+        outputChannel.appendLine('⚠️ Automation is already running');
+        return;
+    }
+
+    isAutomationRunning = true;
+    statusBarItem.text = "$(sync~spin) Automation Running";
+    statusBarItem.show();
+
+    try {
+        outputChannel.appendLine('🚀 Starting Cursor Automation App...');
+        
+        // Step 1: Create a new project
+        const projectPrompt = `Create a simple Python web application with the following requirements:
+
+1. Create a Flask web server
+2. Add a route for "/" that returns "Hello World"
+3. Add a route for "/api/status" that returns JSON with server status
+4. Add error handling for 404 pages
+5. Create a requirements.txt file
+6. Add basic logging
+
+Please create this step by step, and I'll run each part as you create it.`;
+
+        outputChannel.appendLine('📝 Step 1: Requesting Flask web app creation...');
+        const success1 = await sendMessageToAI(projectPrompt);
+        
+        if (success1) {
+            outputChannel.appendLine('⏳ Waiting for AI response...');
+            await sleep(5000); // Wait for AI to respond
+            
+            // Auto-click Run if AI provided code
+            await autoClickRun();
+            await sleep(3000);
+        }
+
+        // Step 2: Ask for enhancements
+        const enhancementPrompt = `Now please add the following enhancements to the Flask app:
+
+1. Add a simple HTML template for the home page
+2. Add CSS styling to make it look modern
+3. Add a form that submits data to a new route
+4. Add input validation
+5. Create a simple database model (using SQLite)
+
+Please implement these one by one so I can test each feature.`;
+
+        outputChannel.appendLine('📝 Step 2: Requesting enhancements...');
+        const success2 = await sendMessageToAI(enhancementPrompt);
+        
+        if (success2) {
+            outputChannel.appendLine('⏳ Waiting for AI response...');
+            await sleep(5000);
+            await autoClickRun();
+            await sleep(3000);
+        }
+
+        // Step 3: Ask for testing
+        const testingPrompt = `Finally, please add:
+
+1. Unit tests for the Flask routes
+2. Integration tests for the API endpoints
+3. A simple test runner script
+4. Documentation on how to run the tests
+
+Create these testing components so I can verify everything works correctly.`;
+
+        outputChannel.appendLine('📝 Step 3: Requesting testing components...');
+        const success3 = await sendMessageToAI(testingPrompt);
+        
+        if (success3) {
+            outputChannel.appendLine('⏳ Waiting for AI response...');
+            await sleep(5000);
+            await autoClickRun();
+        }
+
+        outputChannel.appendLine('✅ Automation app completed!');
+        
+    } catch (error: any) {
+        outputChannel.appendLine(`❌ Automation app failed: ${error.message}`);
+    } finally {
+        isAutomationRunning = false;
+        statusBarItem.text = "$(check) Automation Ready";
+        statusBarItem.hide();
+    }
+}
+
+// Stop automation
+async function stopAutomationApp() {
+    if (!isAutomationRunning) {
+        outputChannel.appendLine('⚠️ No automation is currently running');
+        return;
+    }
+
+    isAutomationRunning = false;
+    statusBarItem.text = "$(check) Automation Stopped";
+    statusBarItem.hide();
+    outputChannel.appendLine('🛑 Automation stopped by user');
+}
+
+export function activate(context: vscode.ExtensionContext) {
+    console.log('🚀 Cursor Automation App is now active!');
+
+    // Create output channel
+    outputChannel = vscode.window.createOutputChannel('Cursor Automation');
+    outputChannel.appendLine('🚀 Cursor Automation App activated!');
+    outputChannel.appendLine('💡 This extension automates Cursor AI interactions with auto-run functionality');
+
+    // Create status bar item
+    statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+    statusBarItem.command = 'cursor-automation.stopApp';
+    statusBarItem.text = "$(check) Automation Ready";
+    statusBarItem.tooltip = "Click to stop automation";
+
+    // Register commands
+    context.subscriptions.push(
+        vscode.commands.registerCommand('cursor-automation.startApp', startAutomationApp)
+    );
+
+    context.subscriptions.push(
+        vscode.commands.registerCommand('cursor-automation.stopApp', stopAutomationApp)
+    );
+
+    context.subscriptions.push(
+        vscode.commands.registerCommand('cursor-automation.sendMessage', async () => {
+            const message = await vscode.window.showInputBox({
+                prompt: 'Enter message to send to AI',
+                placeHolder: 'Type your message here...'
+            });
+            
+            if (message) {
+                await sendMessageToAI(message);
+            }
+        })
+    );
+
+    // Create automation panel provider
+    const automationProvider = new AutomationPanelProvider(context.extensionUri);
+    context.subscriptions.push(
+        vscode.window.registerWebviewViewProvider('cursor-automation-panel', automationProvider)
+    );
+
+    // Show output channel
+    outputChannel.show();
+    
+    // Show welcome message
+    vscode.window.showInformationMessage(
+        'Cursor Automation App is ready! Use the Automation panel to start.',
+        'Start Automation'
+    ).then(selection => {
+        if (selection === 'Start Automation') {
+            startAutomationApp();
+        }
+    });
+}
+
+export function deactivate() {
+    console.log('🔧 Cursor Automation App deactivated');
+    if (statusBarItem) {
+        statusBarItem.dispose();
+    }
+}
+
+// Simple panel provider for the automation controls
+class AutomationPanelProvider implements vscode.WebviewViewProvider {
+    public static readonly viewType = 'cursor-automation-panel';
+    private _view?: vscode.WebviewView;
+
+    constructor(private readonly _extensionUri: vscode.Uri) {}
+
+    public resolveWebviewView(
+        webviewView: vscode.WebviewView,
+        context: vscode.WebviewViewResolveContext,
+        _token: vscode.CancellationToken,
+    ) {
+        this._view = webviewView;
+
+        webviewView.webview.options = {
+            enableScripts: true,
+            localResourceRoots: [this._extensionUri]
+        };
+
+        webviewView.webview.onDidReceiveMessage(
+            message => {
+                switch (message.command) {
+                    case 'startApp':
+                        vscode.commands.executeCommand('cursor-automation.startApp');
+                        break;
+                    case 'stopApp':
+                        vscode.commands.executeCommand('cursor-automation.stopApp');
+                        break;
+                    case 'sendMessage':
+                        vscode.commands.executeCommand('cursor-automation.sendMessage');
+                        break;
+                }
+            }
+        );
+
+        webviewView.webview.html = this._getHtmlForWebview(webviewView.webview);
+    }
+
+    private _getHtmlForWebview(webview: vscode.Webview) {
+        return `<!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Cursor Automation</title>
+            <style>
+                body {
+                    padding: 10px;
+                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                    font-size: 12px;
+                    background: var(--vscode-editor-background);
+                    color: var(--vscode-editor-foreground);
+                }
+                .header {
+                    font-weight: bold;
+                    margin-bottom: 15px;
+                    color: #007ACC;
+                    text-align: center;
+                }
+                button {
+                    width: 100%;
+                    padding: 8px;
+                    margin: 2px 0;
+                    border: 1px solid var(--vscode-button-border);
+                    border-radius: 4px;
+                    background: var(--vscode-button-background);
+                    color: var(--vscode-button-foreground);
+                    font-size: 11px;
+                    cursor: pointer;
+                }
+                button:hover {
+                    background: var(--vscode-button-hoverBackground);
+                }
+                .status {
+                    margin-top: 10px;
+                    padding: 5px;
+                    border-radius: 3px;
+                    background: var(--vscode-input-background);
+                    font-size: 10px;
+                    text-align: center;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="header">🤖 Cursor Automation</div>
+            <p>Full automation with auto-run functionality</p>
+            
+            <button onclick="startApp()">🚀 Start Automation App</button>
+            <button onclick="stopApp()">🛑 Stop Automation</button>
+            <button onclick="sendMessage()">📤 Send Custom Message</button>
+            
+            <div class="status">
+                <div>Status: Ready</div>
+                <div>Auto-run: Enabled</div>
+            </div>
+
+            <script>
+                const vscode = acquireVsCodeApi();
+                
+                function startApp() {
+                    vscode.postMessage({ command: 'startApp' });
+                }
+                
+                function stopApp() {
+                    vscode.postMessage({ command: 'stopApp' });
+                }
+                
+                function sendMessage() {
+                    vscode.postMessage({ command: 'sendMessage' });
+                }
+            </script>
+        </body>
+        </html>`;
+    }
+}
